@@ -22,6 +22,18 @@ try {
   assert.equal(mod.name, "dsh-connect");
   const { workBuddyCheckin, WorkBuddyCredentialStore, WORKBUDDY_VARIANTS } =
     await import("../lib/providers/workbuddy/index.js");
+  let uid = "fixture-account";
+  const daily = {
+    store: { current: async () => ({uid, domain:"workbuddy.cn"}) },
+    client: {
+      claimDailyCheckin: async () => ({ state:"already-claimed" }),
+      fetchCheckinStatus: async () => ({ok:true,data:{active:false,today_checked_in:false}})
+    }
+  };
+  await workBuddyCheckin(daily, "POST");
+  assert.equal((await workBuddyCheckin(daily, "GET")).data.today_checked_in, true);
+  uid = "different";
+  assert.equal((await workBuddyCheckin(daily, "GET")).data.today_checked_in, false);
   let reads = 0,
     claims = 0;
   const deps = {
