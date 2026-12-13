@@ -1,3 +1,9 @@
+![DSH Channel Hub · WorkBuddy + Trae](docs/hub.png)
+
+[下载安装包](https://github.com/songjiaming3359456151/dsh-channel-hub/releases/download/v0.5.0-rc.1/dsh-channel-hub-0.5.0-rc.1.tgz) · [AI 自动安装](#ai-自动安装) · [终端安装](#终端安装) · [性能与调度](docs/PERFORMANCE.md)
+
+![流式性能监控与会话调度](docs/stream.png)
+
 # DSH Channel Hub
 
 在 DeepSeek Harness 的「渠道中心」统一管理 WorkBuddy 和 Trae。可以按账号查看登录状态、额度和模型，关闭某个渠道后再启用，仍保留逐个模型的选择。
@@ -14,7 +20,82 @@
 
 打开「渠道中心 → 性能」可查看首响、生成速度、缓存命中率和失败情况。默认固定账号。[性能说明与离线基准](docs/PERFORMANCE.md) 包含可选调度和超时配置。
 
-## 安装与首次使用
+## 终端安装
+
+先运行 `dsh --version`，本版针对 **0.3.0-rc.1**。如果找不到命令，请先安装 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) 并重新打开终端。已有旧版 Connect 插件时，先看下方迁移说明，避免重复注册。关闭目标实例后，只选择需要的配置安装。
+
+| 使用场景 | 配置名 | 安装后 |
+| --- | --- | --- |
+| 桌面应用 | desktop | 完全退出后重开，进入渠道中心 |
+| 浏览器 | web | 运行 `dsh web --host 127.0.0.1 --port 0`，打开终端给出的本地链接 |
+| 交互式终端 | tui | 运行 `dsh tui`，检查模型列表。图形面板仅在桌面或 Web 中提供 |
+
+各配置独立安装。已在 Windows 隔离 Web 配置验证，TUI 完整模型调用和其他系统尚未实测。
+
+### Windows PowerShell
+
+将首行改成需要的配置名。脚本下载固定版本，校验通过后才安装。
+
+```powershell
+$target = 'desktop'
+$file = 'dsh-channel-hub-0.5.0-rc.1.tgz'
+$dir = Join-Path $HOME 'dsh-packages'
+New-Item -ItemType Directory -Force $dir | Out-Null
+$pkg = Join-Path $dir $file
+Invoke-WebRequest "https://github.com/songjiaming3359456151/dsh-channel-hub/releases/download/v0.5.0-rc.1/$file" -OutFile $pkg -ErrorAction Stop
+if ((Get-FileHash $pkg -Algorithm SHA256).Hash -ne 'b560c2501d74d8b5b002e67794916c03c1b97b0a6fdd957f9df13b6133d5fb99') { throw 'SHA256 mismatch' }
+dsh plugin --profile $target add $pkg
+dsh plugin --profile $target list dsh-channel-hub
+```
+
+### Windows CMD
+
+手动下载页首安装包，保留在固定目录，在该目录打开 CMD。先用第一条命令对照上方 SHA256，一致后再执行后两条。
+
+```bat
+certutil -hashfile dsh-channel-hub-0.5.0-rc.1.tgz SHA256
+dsh plugin --profile desktop add "%CD%\dsh-channel-hub-0.5.0-rc.1.tgz"
+dsh plugin --profile desktop list dsh-channel-hub
+```
+
+### macOS 与 Linux · Bash / Zsh
+
+```sh
+(
+  set -eu
+  target=web
+  file=dsh-channel-hub-0.5.0-rc.1.tgz
+  mkdir -p "$HOME/dsh-packages"
+  cd "$HOME/dsh-packages"
+  curl -fL "https://github.com/songjiaming3359456151/dsh-channel-hub/releases/download/v0.5.0-rc.1/$file" -o "$file"
+  hash=b560c2501d74d8b5b002e67794916c03c1b97b0a6fdd957f9df13b6133d5fb99
+  if command -v sha256sum >/dev/null; then
+    echo "$hash  $file" | sha256sum -c -
+  else
+    echo "$hash  $file" | shasum -a 256 -c -
+  fi
+  dsh plugin --profile "$target" add "$PWD/$file"
+  dsh plugin --profile "$target" list dsh-channel-hub
+)
+```
+
+## AI 自动安装
+
+把下面整段交给有本地终端权限的 AI 助手，将 desktop 换成 web 或 tui 即可选择其他配置。建议从目标 DSH 实例外运行，避免安装中断当前会话。
+
+```text
+请在我的电脑上安装 https://github.com/songjiaming3359456151/dsh-channel-hub 的 v0.5.0-rc.1，目标配置 desktop。
+先检查 dsh --version 是否为 0.3.0-rc.1，检查目标配置有无旧版 Connect 插件或同名服务。
+版本不符、发现冲突或需要关闭未保存会话时先停下说明。不要修改其他配置或绕过兼容性检查。
+按 README 下载 Release 的 tgz 到固定目录并核对 SHA256，使用 dsh plugin --profile desktop add 安装。
+用 list 核对版本，报告结果、重启方法和卸载命令。不要读取账号内容、代填密钥、签到或调用收费模型。
+```
+
+### 更新与卸载
+
+升级前备份配置和旧包，退出实例，使用新版对应的下载地址和校验值重新执行安装。卸载只需执行 `dsh plugin --profile desktop remove dsh-channel-hub`，按实际配置替换 desktop。重启后若仍看不到面板，请核对配置名、DSH_HOME 和版本。遇到 401 时先在认证页检查账号授权，不要把令牌贴到 Issue。
+
+## 从源码构建与首次使用
 
 1. 下载 Release 的 `.tgz` 安装包并放在固定位置。只有源码时，在仓库根目录执行下面的构建命令。
 2. 建议先用独立 Web 配置试用。下面是 Windows PowerShell 示例，在仓库根目录执行。新目录只用于这次测试。
