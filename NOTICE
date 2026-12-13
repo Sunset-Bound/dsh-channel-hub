@@ -1,0 +1,13 @@
+DSH Channel Hub
+Independent derivative of dsh-workbuddy-trae-qoder-connect 0.3.2 by chengshenyangtai
+https://github.com/chengshenyangtai/dsh-workbuddy-trae-qoder-connect/tree/2b4f433f005b4622303b8539c1b2800e3a2fa56d
+Based in turn on dsh-connect by yembors64632
+https://github.com/yembors64632/dsh-connect
+
+Copyright (c) 2026 dsh-connect-solo contributors
+See LICENSE for the original MIT terms.
+
+This fork incorporates local WorkBuddy and Trae multi-account adaptations,
+Trae usage accounting, DSH 0.3 integration and additional tests. It omits
+the Qoder provider, desktop credential extraction tools and live probes.
+Product names belong to their respective owners. No vendor endorsement is implied.

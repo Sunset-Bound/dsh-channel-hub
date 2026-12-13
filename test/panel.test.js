@@ -1,0 +1,157 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Readable } from "node:stream";
+import { bindChannel } from "../lib/shared/channel-call.js";
+import { allChannels, writeRegistry, readRegistry } from "../lib/channel-registry.js";
+const dir = mkdtempSync(join(tmpdir(), "hub-panel-"));
+process.env.DSH_HOME = dir;
+for (const key of Object.keys(process.env)) if (/^WORKBUDDY\d+_AUTH_FILE$/.test(key)) delete process.env[key];
+const cfg = join(dir, "connect-auth");
+mkdirSync(cfg);
+const ids = ["workbuddy1", "workbuddy2", "workbuddy4", "trae", "trae10"];
+writeRegistry(ids.map((id) => ({ id, displayName: id, kind: id.startsWith("trae") ? "trae" : "workbuddy" })));
+for (const id of ids) writeFileSync(join(cfg, id + ".json"), "{}");
+const panel = await import("../lib/panel.js");
+const routes = new Map(),
+  disposers = [],
+  calls = [];
+let prefs = panel.resolvePrefs({});
+const ctx = {
+  effect: (fn) => disposers.push(fn()),
+  webServer: {
+    register: ({ path, handler, kind }) => {
+      routes.set(kind + path, handler);
+      return () => {};
+    },
+  },
+};
+const deps = {
+  prefs: () => prefs,
+  channels: allChannels,
+  settingsApi: () => ({
+    async update(ns, patch) {
+      Object.assign(prefs, patch);
+    },
+  }),
+};
+panel.registerHubRoutes(ctx, deps);
+for (const channel of allChannels()) {
+  disposers.push(bindChannel(channel.statusPath, async () => ({ status: "signed-in", models: [] })));
+  disposers.push(
+    bindChannel(channel.checkinPath, async (method) => {
+      calls.push([channel.id, method]);
+      return method === "POST"
+        ? { state: "claimed" }
+        : { ok: true, data: { active: true, today_checked_in: true } };
+    }),
+  );
+}
+test.after(() => {
+  disposers.reverse().forEach((f) => f());
+  rmSync(dir, { recursive: true, force: true });
+});
+async function request(route, method = "GET", body, origin = "http://127.0.0.1:3456") {
+  const url = "/plugins/dsh-connect/" + route;
+  const handler = routes.get("exact" + url) || routes.get("prefix" + panel.HUB_CHECKIN_ROUTE);
+  assert.ok(handler);
+  const req = Object.assign(Readable.from(body ? [Buffer.from(JSON.stringify(body))] : []), {
+    method,
+    url,
+    headers: { host: "127.0.0.1:3456", origin },
+  });
+  const out = { ends: 0 };
+  await handler(req, {
+    writeHead(code, headers) {
+      out.status = code;
+      out.headers = headers;
+    },
+    end(data) {
+      out.body = JSON.parse(data);
+      out.ends++;
+    },
+  });
+  assert.equal(out.ends, 1);
+  assert.equal(out.headers["Cache-Control"], "no-store");
+  return out;
+}
+test("five slots, authenticated panel never calls internal HTTP", async () => {
+  const original = globalThis.fetch;
+  let count = 0;
+  globalThis.fetch = () => {
+    count++;
+    throw Error("HTTP 401");
+  };
+  try {
+    const result = await request("status");
+    assert.equal(result.body.summary.signedIn, 5);
+    assert.equal(count, 0);
+    assert.equal(result.body.channels[0].checkin.state, "done");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test("default off, read-only GET, opt-in POST, no claims for disabled accounts", async () => {
+  calls.length = 0;
+  await request("status", "POST");
+  assert.equal(
+    calls.some((c) => c[1] === "POST"),
+    false,
+  );
+  prefs.autoCheckin = true;
+  prefs.disabledChannels = ["workbuddy2"];
+  await request("status");
+  assert.equal(
+    calls.some((c) => c[1] === "POST"),
+    false,
+  );
+  const result = await request("status", "POST");
+  assert.equal(calls.filter((c) => c[1] === "POST").length, 4);
+  assert.equal(result.body.summary.signedIn, 5);
+  assert.equal(
+    calls.some((c) => c[0] === "workbuddy2" && c[1] === "POST"),
+    false,
+  );
+  assert.equal((await request("checkin/workbuddy2", "POST")).status, 409);
+  prefs = panel.resolvePrefs({});
+});
+test("no state-changing GET or foreign origins", async () => {
+  assert.equal((await request("checkin")).status, 405);
+  assert.equal((await request("checkin/trae")).status, 405);
+  assert.equal((await request("status", "GET", undefined, "https://example.invalid")).status, 403);
+});
+test("one provider failure does not erase healthy accounts", async () => {
+  const channels = allChannels();
+  const rows = await panel.probeAll(channels, {
+    base: async (path) => {
+      if (path === channels[0].statusPath) throw Error("Bearer dummy-private-value");
+      return { status: "signed-in" };
+    },
+  });
+  assert.equal(panel.summarize(rows).signedIn, 4);
+  assert.doesNotMatch(JSON.stringify(rows), /dummy-private-value/);
+});
+test("invalid Trae input cannot replace an account", async () => {
+  const res = await request("auth", "POST", { channel: "trae", secret: "{}" });
+  assert.equal(res.status, 400);
+  assert.equal(readFileSync(join(cfg, "trae.json"), "utf8"), "{}");
+});
+test("create, rename, remove slot 11 via panel", async () => {
+  const post = (data) => request("auth", "POST", data);
+  assert.equal((await post({ op: "create", kind: "trae", id: "trae11" })).status, 200);
+  assert.equal((await post({ op: "update", channel: "trae11", displayName: "local" })).status, 200);
+  assert.equal(readRegistry().channels.at(-1).displayName, "local");
+  assert.equal((await post({ op: "delete", channel: "trae11" })).status, 200);
+  assert.equal(readRegistry().channels.length, 5);
+});
+test("environment file is never edited or removed by panel", async () => {
+  const file = join(dir, "external.json");
+  writeFileSync(file, "unchanged");
+  process.env.WORKBUDDY1_AUTH_FILE = file;
+  assert.equal((await request("auth", "POST", { channel: "workbuddy1", secret: "{}" })).status, 409);
+  assert.equal((await request("auth", "POST", { op: "delete", channel: "workbuddy1" })).status, 200);
+  assert.ok(existsSync(file));
+  assert.equal(readFileSync(file, "utf8"), "unchanged");
+});
