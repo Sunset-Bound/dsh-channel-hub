@@ -1,6 +1,6 @@
 ![DSH Channel Hub · WorkBuddy + Trae](docs/hub.png)
 
-[下载安装包](https://github.com/songjiaming3359456151/dsh-channel-hub/releases/download/v0.5.0-rc.1/dsh-channel-hub-0.5.0-rc.1.tgz) · [AI 自动安装](#ai-自动安装) · [终端安装](#终端安装) · [性能与调度](docs/PERFORMANCE.md)
+[下载安装包](https://github.com/Sunset-Bound/dsh-channel-hub/releases/download/v0.5.0-rc.1/dsh-channel-hub-0.5.0-rc.1.tgz) · [AI 自动安装](#ai-自动安装) · [终端安装](#终端安装) · [性能与调度](docs/PERFORMANCE.md)
 
 ![流式性能监控与会话调度](docs/stream.png)
 
@@ -42,7 +42,7 @@ $file = 'dsh-channel-hub-0.5.0-rc.1.tgz'
 $dir = Join-Path $HOME 'dsh-packages'
 New-Item -ItemType Directory -Force $dir | Out-Null
 $pkg = Join-Path $dir $file
-Invoke-WebRequest "https://github.com/songjiaming3359456151/dsh-channel-hub/releases/download/v0.5.0-rc.1/$file" -OutFile $pkg -ErrorAction Stop
+Invoke-WebRequest "https://github.com/Sunset-Bound/dsh-channel-hub/releases/download/v0.5.0-rc.1/$file" -OutFile $pkg -ErrorAction Stop
 if ((Get-FileHash $pkg -Algorithm SHA256).Hash -ne 'b560c2501d74d8b5b002e67794916c03c1b97b0a6fdd957f9df13b6133d5fb99') { throw 'SHA256 mismatch' }
 dsh plugin --profile $target add $pkg
 dsh plugin --profile $target list dsh-channel-hub
@@ -67,7 +67,7 @@ dsh plugin --profile desktop list dsh-channel-hub
   file=dsh-channel-hub-0.5.0-rc.1.tgz
   mkdir -p "$HOME/dsh-packages"
   cd "$HOME/dsh-packages"
-  curl -fL "https://github.com/songjiaming3359456151/dsh-channel-hub/releases/download/v0.5.0-rc.1/$file" -o "$file"
+  curl -fL "https://github.com/Sunset-Bound/dsh-channel-hub/releases/download/v0.5.0-rc.1/$file" -o "$file"
   hash=b560c2501d74d8b5b002e67794916c03c1b97b0a6fdd957f9df13b6133d5fb99
   if command -v sha256sum >/dev/null; then
     echo "$hash  $file" | sha256sum -c -
@@ -84,7 +84,7 @@ dsh plugin --profile desktop list dsh-channel-hub
 把下面整段交给有本地终端权限的 AI 助手，将 desktop 换成 web 或 tui 即可选择其他配置。建议从目标 DSH 实例外运行，避免安装中断当前会话。
 
 ```text
-请在我的电脑上安装 https://github.com/songjiaming3359456151/dsh-channel-hub 的 v0.5.0-rc.1，目标配置 desktop。
+请在我的电脑上安装 https://github.com/Sunset-Bound/dsh-channel-hub 的 v0.5.0-rc.1，目标配置 desktop。
 先检查 dsh --version 是否为 0.3.0-rc.1，检查目标配置有无旧版 Connect 插件或同名服务。
 版本不符、发现冲突或需要关闭未保存会话时先停下说明。不要修改其他配置或绕过兼容性检查。
 按 README 下载 Release 的 tgz 到固定目录并核对 SHA256，使用 dsh plugin --profile desktop add 安装。
