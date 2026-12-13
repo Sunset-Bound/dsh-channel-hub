@@ -1,0 +1,58 @@
+# 性能与调度
+
+## 怎样判断慢在哪里
+
+打开「渠道中心 → 性能」，按槽位和模型看同一类请求。面板打开时每 3 秒刷新。先固定账号和模型，保持相同上下文、推理档位和输出长度，分别比较冷启动和连续请求。至少收集 20 次成功样本再看 P95，并同时记录失败率。
+
+- 首次输出耗时（TTFT）从本地接收请求算到首次文本、推理或工具调用。它包含上游等待时间，也可能早于屏幕显示。趋势图最近的请求在右边。
+- 总耗时包含输出阶段。P50 是中位数，P95 用于观察偶发慢请求。
+- 生成速度用上游返回的输出 token 数减一，除以首末输出间隔秒数。缺少计数、只有一个 token 或间隔不足 20 毫秒时不估算。批量传输和推理计数可能造成偏差。TPM 统计最近 60 秒内完成的输出量。
+- 缓存命中率只统计有有效输入和缓存计数的样本。缺失值显示为横线。插件不改写提示词，也不缓存回答。
+- 指标仅驻留进程内存，最多 256 个槽位与模型组合，每组最多保留近一小时的 64 条样本。取消不计作失败。指标不保存请求正文。只读接口为 `GET /plugins/dsh-connect/performance`。
+
+## 默认行为与可选配置
+
+默认使用选定账号。本地连接保持 30 秒，上游沿用原生 fetch 连接池。Trae 转换流按下游读取速度拉取，断流会报告错误。请求体上限 64 MiB。首个输出和后续空闲超时分别由 `DSH_HUB_FIRST_SECONDS` 和 `DSH_HUB_IDLE_SECONDS` 控制，默认 120 和 90 秒，可设 5 到 600 的整数。宿主自身超时仍然有效。传输错误最多重试一次，远端可能已经开始处理，请注意重复计费风险。
+
+只有确认同组账号都获准接收相同会话内容时，才在启动宿主前设置以下环境变量。删除变量并重启恢复固定路由。
+
+```powershell
+$env:DSH_HUB_POOLS = '[{"slots":["workbuddy1","workbuddy2"],"mode":"balanced"}]'
+```
+
+每个槽位只能加入一组。仅在同产品、同区域、模型可用的候选中选择。fast 优先首响，throughput 优先生成速度，stable 优先可靠性，balanced 综合延迟、速度、失败率与并发。economy 要在组内另设 `"costs":{"workbuddy1":1,"workbuddy2":2}`，数值是自定相对成本，不是平台报价。
+
+只有请求明确提供有效的 `session_id` 才参与调度，宿主未提供时始终使用原槽位。绑定按来源槽位、模型和会话 ID 的哈希在进程内保存，重启后清空。达到 4096 条后新会话使用原槽位。连续失败 3 次会暂停该渠道参与新选择 60 秒，全部候选冷却时返回错误。已绑定会话不会自动切换账号或跨账号重放。
+
+## 离线基准
+
+2026-12-13 在 Windows 的 DSH 0.3.0-rc.1 运行时记录的一轮数据。单位为毫秒，每格为 P50 / P95，越低越好。
+
+| 合成任务 | 0.4.0-rc.1 | 0.5.0-rc.1 |
+| --- | ---: | ---: |
+| WorkBuddy 国际版 18 KiB | 0.089 / 0.199 | 0.023 / 0.030 |
+| 国际版 283 KiB | 0.856 / 1.368 | 0.208 / 0.361 |
+| 国际版 1132 KiB | 4.541 / 5.966 | 1.071 / 1.414 |
+| 国际版 4526 KiB | 25.092 / 39.097 | 5.730 / 8.813 |
+| 国内版 4526 KiB | 13.988 / 22.691 | 6.057 / 9.141 |
+| 国际版 2000 对工具调用与结果 | 12.174 / 13.376 | 1.228 / 1.320 |
+| Trae 转换 2000 个流事件 | 4.173 / 5.231 | 3.168 / 3.752 |
+
+请求处理预热 5 次后交替测量各 31 次，检查两版发送内容逐字节一致。流事件预热 4 次后各测 21 次。数据只反映本地转换开销，无法据此推算真实模型的 token/s 或端到端延迟。
+
+从 Git 仓库根目录运行，旧版代码只从本地可信标签解出。脚本在独立进程中加载宿主依赖并临时暴露基准所需函数。
+
+```powershell
+$old = Join-Path $env:TEMP ("hub-old-" + [guid]::NewGuid())
+New-Item -ItemType Directory $old | Out-Null
+git archive --format=tar --output="$old/base.tar" v0.4.0-rc.1
+tar.exe -xf "$old/base.tar" -C $old
+$exe = Join-Path $env:LOCALAPPDATA 'Programs\DeepSeek Harness\DeepSeek Harness.exe'
+$env:ELECTRON_RUN_AS_NODE = '1'
+try {
+  & $exe --expose-internals (Resolve-Path .\tools\benchmark.mjs).Path $old | Out-Host
+  & $exe --expose-internals (Resolve-Path .\tools\stream-smoke.mjs).Path | Out-Host
+} finally {
+  Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
+}
+```

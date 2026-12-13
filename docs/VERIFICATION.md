@@ -4,9 +4,9 @@
 
 | 项目 | 结果 |
 | --- | --- |
-| Windows，Node 24.22.3 和 26.8.1 | 两个版本均通过 22 项离线测试 |
+| Windows，Node 24.22.3 和 26.8.1 | 两个版本均通过 41 项离线测试 |
 | DSH 0.3.0-rc.1 运行时 | 从宿主加载插件，模拟账号读取、只读状态、领取、企业账号和未登录分支通过 |
-| 全新隔离 Web 配置 | 从本地 tgz 安装并启动，status、auth、models、settings 四个 GET 请求均返回 200。认证页和模型页各 5 个未登录槽位 |
+| 全新隔离 Web 配置 | 从本地 tgz 安装并启动，status、auth、models、settings、performance 五个 GET 请求均返回 200。认证页和模型页各 5 个未登录槽位 |
 | 依赖与静态检查 | 锁定的开发依赖执行 npm audit 未报告已知漏洞。ESLint 未发现未定义名称或重复键。发布检查未命中已配置的敏感信息规则 |
 | 真实账号与第三方服务 | 发行包未使用真实账号请求模型、充值、续期或签到。先前本机补丁的成功结果不代替本版本端到端验证 |
 | 平台 | 未在 Linux、macOS、远端 GitHub Actions 或本机日常桌面配置中验证此候选包 |
@@ -31,7 +31,7 @@ try {
 
 1. 从本地仓库创建自己的 GitHub 项目，保留 LICENSE 和 NOTICE。不要把整个 DSH 目录拖进仓库。若更换 npm 包名，同步修改 package.json、锁文件、cordis.patch.yml 和客户端注册 ID。
 2. 在干净检出中执行 `npm ci --ignore-scripts`、`npm run check`、`npm test`、`npm pack --dry-run`，逐项检查文件清单。将 GitHub Actions 的 Linux 和 Windows 结果作为跨平台补充。
-3. 创建候选标签 `v0.4.0-rc.1`，在 GitHub Release 中勾选预发行，附上 tgz 和对应 SHA-256。上传 GitHub 源码本身不会发布到 npm。若将来需要 npm 发布，另行核对包名所有权。
+3. 创建候选标签 `v0.5.0-rc.1`，在 GitHub Release 中勾选预发行，附上 tgz 和对应 SHA-256。上传 GitHub 源码本身不会发布到 npm。若将来需要 npm 发布，另行核对包名所有权。
 4. 正式版之前应使用授权的独立测试账号复核真实登录、额度、取消生成、分段流式输出、账号切换、续期和偏好持久化。在退出 DSH 后验证回退流程。
 
 ## 需要继续观察的边界

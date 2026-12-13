@@ -2,7 +2,7 @@
 
 在 DeepSeek Harness 的「渠道中心」统一管理 WorkBuddy 和 Trae。可以按账号查看登录状态、额度和模型，关闭某个渠道后再启用，仍保留逐个模型的选择。
 
-**0.4.0-rc.1 · MIT · 非官方社区分支**
+**0.5.0-rc.1 · MIT · 非官方社区分支**
 面向 DSH `0.3.0-rc.1`。在 Windows 的隔离 Web 配置中完成安装和接口验证。真实平台请求、跨平台桌面环境仍需验证，详见[测试记录](docs/VERIFICATION.md)。
 
 | 渠道 | 支持范围 | 更新模型时的行为 |
@@ -11,6 +11,8 @@
 | Trae | CN IDE、SOLO CN，多账号 | 重读当前产品的本地目录和配置。缺少目录时可能使用内置列表 |
 
 本分支沿用现有 DSH 运行时标识 `dsh-connect`，不提供 Qoder、桌面凭据提取或自动解密功能。原项目和授权见 [NOTICE](NOTICE)。
+
+打开「渠道中心 → 性能」可查看首响、生成速度、缓存命中率和失败情况。默认固定账号。[性能说明与离线基准](docs/PERFORMANCE.md) 包含可选调度和超时配置。
 
 ## 安装与首次使用
 
@@ -24,7 +26,7 @@ npm run check
 npm pack
 $env:DSH_HOME = Join-Path $env:TEMP ("hub-test-" + [guid]::NewGuid())
 dsh web --help
-dsh plugin --profile web add (Resolve-Path .\dsh-channel-hub-0.4.0-rc.1.tgz).Path
+dsh plugin --profile web add (Resolve-Path .\dsh-channel-hub-0.5.0-rc.1.tgz).Path
 dsh web --host 127.0.0.1 --port 0
 ```
 
@@ -41,7 +43,7 @@ dsh web --host 127.0.0.1 --port 0
 在没有设置测试用 `DSH_HOME` 的新终端里，先通过插件管理器移除原包并保留数据，再用下列命令安装。仅在决定迁移后操作。
 
 ```powershell
-dsh plugin --profile desktop add (Resolve-Path .\dsh-channel-hub-0.4.0-rc.1.tgz).Path
+dsh plugin --profile desktop add (Resolve-Path .\dsh-channel-hub-0.5.0-rc.1.tgz).Path
 ```
 
 不要手动添加兼容性豁免。若要回退，退出桌面端，移除此分支，重装原包并还原自己的备份。旧版依赖桌面应用自动取号的用户需为相应槽位重新配置。详见[运行与迁移说明](docs/OPERATIONS.md)。

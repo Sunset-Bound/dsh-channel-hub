@@ -155,3 +155,25 @@ test("environment file is never edited or removed by panel", async () => {
   assert.ok(existsSync(file));
   assert.equal(readFileSync(file, "utf8"), "unchanged");
 });
+test("performance API is read-only, omits hidden slots and does not poll providers", async () => {
+  const { startMeasurement } = await import("../lib/shared/performance.js");
+  const number = calls.length;
+  for (const id of ["trae", "trae10", "unknown"]) {
+    const m = startMeasurement(id, "fixture", 0);
+    m.content(125);
+    m.content(1125);
+    m.usage({ completion_tokens: 51 });
+    m.finish("ok", 1130);
+  }
+  prefs.hiddenChannels = ["trae10"];
+  const result = await request("performance");
+  assert.equal(result.status, 200);
+  assert.deepEqual(
+    result.body.rows.map((r) => r.provider),
+    ["trae"],
+  );
+  assert.equal(result.body.rows[0].tps, 50);
+  assert.equal(calls.length, number);
+  assert.equal((await request("performance", "POST")).status, 405);
+  assert.equal((await request("performance", "GET", undefined, "https://example.invalid")).status, 403);
+});

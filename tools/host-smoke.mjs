@@ -16,6 +16,7 @@ registerHooks({
 });
 const home = mkdtempSync(join(tmpdir(), "hub-isolated-"));
 process.env.DSH_HOME = home;
+delete process.env.DSH_HUB_POOLS;
 try {
   const mod = await import("../lib/index.js");
   assert.equal(mod.name, "dsh-connect");
