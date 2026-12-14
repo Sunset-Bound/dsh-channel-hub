@@ -194,3 +194,15 @@ test("diagnostics redact common credential shapes", () => {
     assert.doesNotMatch(briefMessage(value), /example-value/);
   }
 });
+
+test("both direct PiAiAdapter profiles provide a valid per-image byte budget", async () => {
+  const { REQUEST_IMAGE_BUDGETS: limits } = await import("../lib/shared/http.js");
+  for (const provider of ["trae", "workbuddy"]) {
+    const source = readFileSync(new URL("../lib/providers/" + provider + "/index.js", import.meta.url), "utf8");
+    assert.ok(source.includes("...REQUEST_IMAGE_BUDGETS,"));
+  }
+  const allocated = Math.floor(limits.maxRequestImageBytes / limits.requestImageBudgetCount / 4) * 3;
+  assert.equal(allocated, 786432);
+  assert.equal(limits.maxImageBytes, 1048576);
+  assert.equal(limits.requestImagePixelBudget, 4194304);
+});
