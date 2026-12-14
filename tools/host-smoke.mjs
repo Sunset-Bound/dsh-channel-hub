@@ -4,9 +4,10 @@ import { registerHooks } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 assert.ok(process.resourcesPath, "Run with the DSH Electron executable");
-const host = pathToFileURL(join(process.resourcesPath, "app.asar", "dsh", "package.json")).href;
+const root = existsSync(join(process.resourcesPath, "app", "dsh", "package.json")) ? "app" : "app.asar";
+const host = pathToFileURL(join(process.resourcesPath, root, "dsh", "package.json")).href;
 registerHooks({
   resolve(name, context, next) {
     if (name.startsWith("@") && !context.parentURL?.includes("app.asar"))
@@ -32,6 +33,30 @@ try {
   };
   await workBuddyCheckin(daily, "POST");
   assert.equal((await workBuddyCheckin(daily, "GET")).data.today_checked_in, true);
+  const { workBuddyClaimResult } = await import("../lib/providers/workbuddy/variants-CnrmSn0Q.js");
+  for (const [doc, state] of [
+    [{code: 10001, msg:"今天已签到，请明天再来"}, "already-claimed"],
+    [{code: 10001, msg:"签到活动未开启"}, "unsupported"],
+    [{code: 10001, msg:"系统繁忙"}, "failed"],
+    [{}, "failed"], [{code: 0}, "claimed"]
+  ]) assert.equal(workBuddyClaimResult({ok:true,status:200},doc).state, state);
+  daily.client.claimDailyCheckin = async () => ({state:"failed"});
+  assert.equal((await workBuddyCheckin(daily, "POST")).state, "failed");
+  const { createTraeAccountClient } = await import("../lib/providers/trae/index.js");
+  const account = createTraeAccountClient({});
+  const previousFetch = globalThis.fetch;
+  try {
+    for (const [result, expected] of [[{code:9095},"failed"],[{}, "failed"],[{code:0},"claimed"]]) {
+      let posts = 0;
+      globalThis.fetch = async url => {
+        if (url.endsWith("/claim")) { posts++; return Response.json(result); }
+        return Response.json({code:0, enable:true, checked_in:false, did_checked_in:true});
+      };
+      const value = await account.claimDailyCheckin({deviceId:"fixture",accountBase:"https://example.invalid"});
+      assert.equal(value.state,expected);
+      assert.equal(posts,1);
+    }
+  } finally { globalThis.fetch = previousFetch; }
   uid = "different";
   assert.equal((await workBuddyCheckin(daily, "GET")).data.today_checked_in, false);
   let reads = 0,

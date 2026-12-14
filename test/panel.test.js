@@ -177,3 +177,38 @@ test("performance API is read-only, omits hidden slots and does not poll provide
   assert.equal((await request("performance", "POST")).status, 405);
   assert.equal((await request("performance", "GET", undefined, "https://example.invalid")).status, 403);
 });
+
+test("Trae device activity cannot mark the account as checked in", async () => {
+  const channel = allChannels().find((c) => c.kind === "trae");
+  const raw = { status: "signed-in", checkin: { enable: true, checkedIn: false, didCheckedIn: true } };
+  const row = panel.normalizeChannel(channel, raw);
+  assert.equal(panel.summarize([row]).done, 0);
+  raw.checkin.checkedIn = true;
+  assert.equal(panel.normalizeChannel(channel, raw).checkin.state, "done");
+});
+
+test("automatic claim displays the post-claim balance with only one write", async () => {
+  const channel = allChannels().find((c) => c.kind === "trae");
+  const methods = [];
+  const row = await panel.probeChannel(channel, { autoCheckin: true, base: async (path, method) => {
+    methods.push(method);
+    if (method === "POST") return { state: "claimed" };
+    return { status: "signed-in", credits: { remain: methods.length === 1 ? 20 : 30 } };
+  } });
+  assert.deepEqual(methods, ["GET", "POST", "GET"]);
+  assert.equal(row.credits.value, 30);
+});
+
+test("unchanged or unavailable balance is not proof of a reward", async () => {
+  const channel = allChannels().find((c) => c.kind === "trae");
+  for (const fail of [false, true]) {
+    let claimed = false;
+    const row = await panel.probeChannel(channel, { autoCheckin: true, base: async (_, method) => {
+      if (method === "POST") { claimed = true; return { state: "claimed" }; }
+      if (claimed && fail) throw Error("offline");
+      return { status: "signed-in", credits: { remain: 20 } };
+    } });
+    assert.equal(row.checkin.state, "pending");
+    assert.equal(panel.summarize([row]).done, 0);
+  }
+});
