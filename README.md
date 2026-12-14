@@ -1,6 +1,6 @@
 ![DSH Channel Hub · WorkBuddy + Trae](docs/hub.png)
 
-[下载安装包](https://raw.githubusercontent.com/Sunset-Bound/dsh-channel-hub/13280a3f0b389cfb05c4ded6669c3fbac3b95420/dsh-channel-hub-0.5.0-rc.3.tgz) · [AI 自动安装](#ai-自动安装) · [终端安装](#终端安装) · [性能与调度](docs/PERFORMANCE.md)
+[下载安装包](https://github.com/Sunset-Bound/dsh-channel-hub/releases/download/v0.5.0-rc.3/dsh-channel-hub-0.5.0-rc.3.tgz) · [AI 自动安装](#ai-自动安装) · [终端安装](#终端安装) · [性能与调度](docs/PERFORMANCE.md)
 
 ![流式性能监控与会话调度](docs/stream.png)
 
@@ -42,7 +42,7 @@ $file = 'dsh-channel-hub-0.5.0-rc.3.tgz'
 $dir = Join-Path $HOME 'dsh-packages'
 New-Item -ItemType Directory -Force $dir | Out-Null
 $pkg = Join-Path $dir $file
-Invoke-WebRequest "https://raw.githubusercontent.com/Sunset-Bound/dsh-channel-hub/13280a3f0b389cfb05c4ded6669c3fbac3b95420/$file" -OutFile $pkg -ErrorAction Stop
+Invoke-WebRequest "https://github.com/Sunset-Bound/dsh-channel-hub/releases/download/v0.5.0-rc.3/$file" -OutFile $pkg -ErrorAction Stop
 if ((Get-FileHash $pkg -Algorithm SHA256).Hash -ne '0317eae1195812afa0d905068f7e0bfddbcdb44f90e1daaa295b68a289a9f93e') { throw 'SHA256 mismatch' }
 dsh plugin --profile $target add $pkg
 dsh plugin --profile $target list dsh-channel-hub
@@ -67,7 +67,7 @@ dsh plugin --profile desktop list dsh-channel-hub
   file=dsh-channel-hub-0.5.0-rc.3.tgz
   mkdir -p "$HOME/dsh-packages"
   cd "$HOME/dsh-packages"
-  curl -fL "https://raw.githubusercontent.com/Sunset-Bound/dsh-channel-hub/13280a3f0b389cfb05c4ded6669c3fbac3b95420/$file" -o "$file"
+  curl -fL "https://github.com/Sunset-Bound/dsh-channel-hub/releases/download/v0.5.0-rc.3/$file" -o "$file"
   hash=0317eae1195812afa0d905068f7e0bfddbcdb44f90e1daaa295b68a289a9f93e
   if command -v sha256sum >/dev/null; then
     echo "$hash  $file" | sha256sum -c -
