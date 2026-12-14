@@ -1,6 +1,6 @@
 ![DSH Channel Hub · WorkBuddy + Trae](docs/hub.png)
 
-[下载安装包](https://github.com/Sunset-Bound/dsh-channel-hub/releases/download/v0.5.0-rc.4/dsh-channel-hub-0.5.0-rc.4.tgz) · [AI 自动安装](#ai-自动安装) · [终端安装](#终端安装) · [性能与调度](docs/PERFORMANCE.md)
+[下载安装包](https://github.com/Sunset-Bound/dsh-channel-hub/releases/download/v0.5.0-rc.5/dsh-channel-hub-0.5.0-rc.5.tgz) · [AI 自动安装](#ai-自动安装) · [终端安装](#终端安装) · [性能与调度](docs/PERFORMANCE.md)
 
 ![流式性能监控与会话调度](docs/stream.png)
 
@@ -8,8 +8,8 @@
 
 在 DeepSeek Harness 的「渠道中心」统一管理 WorkBuddy 和 Trae。可以按账号查看登录状态、额度和模型，关闭某个渠道后再启用，仍保留逐个模型的选择。
 
-**0.5.0-rc.1 · MIT · 非官方社区分支**
-面向 DSH `0.3.0-rc.1`。在 Windows 的隔离 Web 配置中完成安装和接口验证。真实平台请求、跨平台桌面环境仍需验证，详见[测试记录](docs/VERIFICATION.md)。
+**0.5.0-rc.5 · MIT · 非官方社区分支**
+适配 DSH `0.3.0-rc.1` 与 `0.3.0-rc.2`。rc.5 已在 Windows 的 rc.2 宿主通过模拟测试。在 Windows 的隔离 Web 配置中完成安装和接口验证。真实平台请求、跨平台桌面环境仍需验证，详见[测试记录](docs/VERIFICATION.md)。
 
 | 渠道 | 支持范围 | 更新模型时的行为 |
 | --- | --- | --- |
@@ -22,7 +22,7 @@
 
 ## 终端安装
 
-先运行 `dsh --version`，本版针对 **0.3.0-rc.1**。如果找不到命令，请先安装 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) 并重新打开终端。已有旧版 Connect 插件时，先看下方迁移说明，避免重复注册。关闭目标实例后，只选择需要的配置安装。
+先运行 `dsh --version`，本版适配 **0.3.0-rc.1** 与 **0.3.0-rc.2**。如果找不到命令，请先安装 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2) 并重新打开终端。已有旧版 Connect 插件时，先看下方迁移说明，避免重复注册。关闭目标实例后，只选择需要的配置安装。
 
 | 使用场景 | 配置名 | 安装后 |
 | --- | --- | --- |
@@ -38,12 +38,12 @@
 
 ```powershell
 $target = 'desktop'
-$file = 'dsh-channel-hub-0.5.0-rc.4.tgz'
+$file = 'dsh-channel-hub-0.5.0-rc.5.tgz'
 $dir = Join-Path $HOME 'dsh-packages'
 New-Item -ItemType Directory -Force $dir | Out-Null
 $pkg = Join-Path $dir $file
-Invoke-WebRequest "https://github.com/Sunset-Bound/dsh-channel-hub/releases/download/v0.5.0-rc.4/$file" -OutFile $pkg -ErrorAction Stop
-if ((Get-FileHash $pkg -Algorithm SHA256).Hash -ne '8dc76354d4057f8051835a94e6670cff04d48c6f7e743f09ad507ae48049c045') { throw 'SHA256 mismatch' }
+Invoke-WebRequest "https://github.com/Sunset-Bound/dsh-channel-hub/releases/download/v0.5.0-rc.5/$file" -OutFile $pkg -ErrorAction Stop
+if ((Get-FileHash $pkg -Algorithm SHA256).Hash -ne '3cabb293fab1ad07cbebeec8e014d349f4d7aa586747d285268c95b3b72c1d92') { throw 'SHA256 mismatch' }
 dsh plugin --profile $target add $pkg
 dsh plugin --profile $target list dsh-channel-hub
 ```
@@ -53,8 +53,8 @@ dsh plugin --profile $target list dsh-channel-hub
 手动下载页首安装包，保留在固定目录，在该目录打开 CMD。先用第一条命令对照上方 SHA256，一致后再执行后两条。
 
 ```bat
-certutil -hashfile dsh-channel-hub-0.5.0-rc.4.tgz SHA256
-dsh plugin --profile desktop add "%CD%\dsh-channel-hub-0.5.0-rc.4.tgz"
+certutil -hashfile dsh-channel-hub-0.5.0-rc.5.tgz SHA256
+dsh plugin --profile desktop add "%CD%\dsh-channel-hub-0.5.0-rc.5.tgz"
 dsh plugin --profile desktop list dsh-channel-hub
 ```
 
@@ -64,11 +64,11 @@ dsh plugin --profile desktop list dsh-channel-hub
 (
   set -eu
   target=web
-  file=dsh-channel-hub-0.5.0-rc.4.tgz
+  file=dsh-channel-hub-0.5.0-rc.5.tgz
   mkdir -p "$HOME/dsh-packages"
   cd "$HOME/dsh-packages"
-  curl -fL "https://github.com/Sunset-Bound/dsh-channel-hub/releases/download/v0.5.0-rc.4/$file" -o "$file"
-  hash=8dc76354d4057f8051835a94e6670cff04d48c6f7e743f09ad507ae48049c045
+  curl -fL "https://github.com/Sunset-Bound/dsh-channel-hub/releases/download/v0.5.0-rc.5/$file" -o "$file"
+  hash=3cabb293fab1ad07cbebeec8e014d349f4d7aa586747d285268c95b3b72c1d92
   if command -v sha256sum >/dev/null; then
     echo "$hash  $file" | sha256sum -c -
   else
@@ -84,8 +84,8 @@ dsh plugin --profile desktop list dsh-channel-hub
 把下面整段交给有本地终端权限的 AI 助手，将 desktop 换成 web 或 tui 即可选择其他配置。建议从目标 DSH 实例外运行，避免安装中断当前会话。
 
 ```text
-请在我的电脑上安装 https://github.com/Sunset-Bound/dsh-channel-hub 的 v0.5.0-rc.4，目标配置 desktop。
-先检查 dsh --version 是否为 0.3.0-rc.1，检查目标配置有无旧版 Connect 插件或同名服务。
+请在我的电脑上安装 https://github.com/Sunset-Bound/dsh-channel-hub 的 v0.5.0-rc.5，目标配置 desktop。
+先检查 dsh --version 是否为 0.3.0-rc.1 或 0.3.0-rc.2，检查目标配置有无旧版 Connect 插件或同名服务。
 版本不符、发现冲突或需要关闭未保存会话时先停下说明。不要修改其他配置或绕过兼容性检查。
 按 README 下载页首的 tgz 到固定目录并核对 SHA256，使用 dsh plugin --profile desktop add 安装。
 用 list 核对版本，报告结果、重启方法和卸载命令。不要读取账号内容、代填密钥、签到或调用收费模型。
