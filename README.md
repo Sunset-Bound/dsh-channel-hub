@@ -1,6 +1,6 @@
 ![DSH Channel Hub · WorkBuddy + Trae](docs/hub.png)
 
-[下载安装包](https://github.com/Sunset-Bound/dsh-workbuddy-trae-hub/releases/download/v0.5.0-rc.5/dsh-channel-hub-0.5.0-rc.5.tgz) · [AI 自动安装](#ai-自动安装) · [终端安装](#终端安装) · [性能与调度](docs/PERFORMANCE.md)
+[下载安装包](https://github.com/Sunset-Bound/dsh-workbuddy-trae-hub/releases/download/v0.5.0-rc.6/dsh-channel-hub-0.5.0-rc.6.tgz) · [AI 自动安装](#ai-自动安装) · [终端安装](#终端安装) · [性能与调度](docs/PERFORMANCE.md)
 
 ![流式性能监控与会话调度](docs/stream.png)
 
@@ -8,13 +8,21 @@
 
 在 DeepSeek Harness 的「渠道中心」统一管理 WorkBuddy 和 Trae。可以按账号查看登录状态、额度和模型，关闭某个渠道后再启用，仍保留逐个模型的选择。
 
-**0.5.0-rc.5 · MIT · 非官方社区分支**
-适配 DSH `0.3.0-rc.1` 与 `0.3.0-rc.2`。rc.5 已在 Windows 的 rc.2 宿主通过模拟测试。在 Windows 的隔离 Web 配置中完成安装和接口验证。真实平台请求、跨平台桌面环境仍需验证，详见[测试记录](docs/VERIFICATION.md)。
+**0.5.0-rc.6 · MIT · 非官方社区分支**
+本候选版适配 DSH 0.3.0-rc.1 和 0.3.0-rc.2。安装后请完全退出并重启 DSH。下方命令已包含安装包的 SHA-256 校验。
+
+### 本版变化
+
+- Trae 自动同步本地模型。指定分组不可用时，菜单与请求一起切换到默认分组。仅支持手动推理的模型显示档位。
+- 修复 Xhigh 映射和长上下文选择。性能页新增首段正文耗时和本地快照，便于区分推理等待和正文生成。
+- 调度绑定会校验账号身份。换号后如原会话提示账号变化，请新建会话。
+
+详见[更新日志](CHANGELOG.md)和[运行说明](docs/OPERATIONS.md)。
 
 | 渠道 | 支持范围 | 更新模型时的行为 |
 | --- | --- | --- |
 | WorkBuddy | 国内、企业、国际账号，独立槽位 | 从服务端刷新目录。企业账号不会尝试每日签到 |
-| Trae | CN IDE、SOLO CN，多账号 | 重读当前产品的本地目录和配置。缺少目录时可能使用内置列表 |
+| Trae | CN IDE、SOLO CN，多账号 | 启动和巡检时自动读取对应客户端的本地模型表，点击「更新模型」立即重读。读取失败时沿用已有目录或内置列表 |
 
 本分支沿用现有 DSH 运行时标识 `dsh-connect`，不提供 Qoder、桌面凭据提取或自动解密功能。原项目和授权见 [NOTICE](NOTICE)。
 
@@ -38,12 +46,12 @@
 
 ```powershell
 $target = 'desktop'
-$file = 'dsh-channel-hub-0.5.0-rc.5.tgz'
+$file = 'dsh-channel-hub-0.5.0-rc.6.tgz'
 $dir = Join-Path $HOME 'dsh-packages'
 New-Item -ItemType Directory -Force $dir | Out-Null
 $pkg = Join-Path $dir $file
-Invoke-WebRequest "https://github.com/Sunset-Bound/dsh-workbuddy-trae-hub/releases/download/v0.5.0-rc.5/$file" -OutFile $pkg -ErrorAction Stop
-if ((Get-FileHash $pkg -Algorithm SHA256).Hash -ne '3cabb293fab1ad07cbebeec8e014d349f4d7aa586747d285268c95b3b72c1d92') { throw 'SHA256 mismatch' }
+Invoke-WebRequest "https://github.com/Sunset-Bound/dsh-workbuddy-trae-hub/releases/download/v0.5.0-rc.6/$file" -OutFile $pkg -ErrorAction Stop
+if ((Get-FileHash $pkg -Algorithm SHA256).Hash -ne '94c38509f1b49f9cf75e4cb3eeb82df338c01235671537e2676b6d9168557869') { throw 'SHA256 mismatch' }
 dsh plugin --profile $target add $pkg
 dsh plugin --profile $target list dsh-channel-hub
 ```
@@ -53,8 +61,8 @@ dsh plugin --profile $target list dsh-channel-hub
 手动下载页首安装包，保留在固定目录，在该目录打开 CMD。先用第一条命令对照上方 SHA256，一致后再执行后两条。
 
 ```bat
-certutil -hashfile dsh-channel-hub-0.5.0-rc.5.tgz SHA256
-dsh plugin --profile desktop add "%CD%\dsh-channel-hub-0.5.0-rc.5.tgz"
+certutil -hashfile dsh-channel-hub-0.5.0-rc.6.tgz SHA256
+dsh plugin --profile desktop add "%CD%\dsh-channel-hub-0.5.0-rc.6.tgz"
 dsh plugin --profile desktop list dsh-channel-hub
 ```
 
@@ -64,11 +72,11 @@ dsh plugin --profile desktop list dsh-channel-hub
 (
   set -eu
   target=web
-  file=dsh-channel-hub-0.5.0-rc.5.tgz
+  file=dsh-channel-hub-0.5.0-rc.6.tgz
   mkdir -p "$HOME/dsh-packages"
   cd "$HOME/dsh-packages"
-  curl -fL "https://github.com/Sunset-Bound/dsh-workbuddy-trae-hub/releases/download/v0.5.0-rc.5/$file" -o "$file"
-  hash=3cabb293fab1ad07cbebeec8e014d349f4d7aa586747d285268c95b3b72c1d92
+  curl -fL "https://github.com/Sunset-Bound/dsh-workbuddy-trae-hub/releases/download/v0.5.0-rc.6/$file" -o "$file"
+  hash=94c38509f1b49f9cf75e4cb3eeb82df338c01235671537e2676b6d9168557869
   if command -v sha256sum >/dev/null; then
     echo "$hash  $file" | sha256sum -c -
   else
@@ -84,7 +92,7 @@ dsh plugin --profile desktop list dsh-channel-hub
 把下面整段交给有本地终端权限的 AI 助手，将 desktop 换成 web 或 tui 即可选择其他配置。建议从目标 DSH 实例外运行，避免安装中断当前会话。
 
 ```text
-请在我的电脑上安装 https://github.com/Sunset-Bound/dsh-workbuddy-trae-hub 的 v0.5.0-rc.5，目标配置 desktop。
+请在我的电脑上安装 https://github.com/Sunset-Bound/dsh-workbuddy-trae-hub 的 v0.5.0-rc.6，目标配置 desktop。
 先检查 dsh --version 是否为 0.3.0-rc.1 或 0.3.0-rc.2，检查目标配置有无旧版 Connect 插件或同名服务。
 版本不符、发现冲突或需要关闭未保存会话时先停下说明。不要修改其他配置或绕过兼容性检查。
 按 README 下载页首的 tgz 到固定目录并核对 SHA256，使用 dsh plugin --profile desktop add 安装。
@@ -107,7 +115,7 @@ npm run check
 npm pack
 $env:DSH_HOME = Join-Path $env:TEMP ("hub-test-" + [guid]::NewGuid())
 dsh web --help
-dsh plugin --profile web add (Resolve-Path .\dsh-channel-hub-0.5.0-rc.5.tgz).Path
+dsh plugin --profile web add (Resolve-Path .\dsh-channel-hub-0.5.0-rc.6.tgz).Path
 dsh web --host 127.0.0.1 --port 0
 ```
 
@@ -124,7 +132,7 @@ dsh web --host 127.0.0.1 --port 0
 在没有设置测试用 `DSH_HOME` 的新终端里，先通过插件管理器移除原包并保留数据，再用下列命令安装。仅在决定迁移后操作。
 
 ```powershell
-dsh plugin --profile desktop add (Resolve-Path .\dsh-channel-hub-0.5.0-rc.5.tgz).Path
+dsh plugin --profile desktop add (Resolve-Path .\dsh-channel-hub-0.5.0-rc.6.tgz).Path
 ```
 
 不要手动添加兼容性豁免。若要回退，退出桌面端，移除此分支，重装原包并还原自己的备份。旧版依赖桌面应用自动取号的用户需为相应槽位重新配置。详见[运行与迁移说明](docs/OPERATIONS.md)。

@@ -2,7 +2,7 @@
   "name": "dsh-channel-hub",
   "displayName": "Channel Hub · WorkBuddy + Trae",
   "description": "DeepSeek Harness 渠道中心，支持 WorkBuddy 与 Trae 多账号、模型目录和签到管理。",
-  "version": "0.5.0-rc.5",
+  "version": "0.5.0-rc.6",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
@@ -96,7 +96,7 @@
     }
   },
   "scripts": {
-    "test": "node --test test/core.test.js test/panel.test.js test/performance.test.js",
+    "test": "node --test test/upgrade.test.js test/catalog-sync.test.js test/core.test.js test/panel.test.js test/performance.test.js",
     "check": "node tools/check.js",
     "prepack": "node tools/check.js"
   },
