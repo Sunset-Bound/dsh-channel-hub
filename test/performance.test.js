@@ -224,3 +224,33 @@ test("a tool-call delta counts as first output", () => {
   m.finish(p.outcome());
   assert.equal(performanceSnapshot()[0].successes, 1);
 });
+
+test("visible throughput excludes initial packet, reasoning, and incomplete responses", () => {
+  const stream = startMeasurement("trae", "code", 0);
+  stream.content(1);
+  stream.text(500, "a".repeat(400));
+  stream.text(1500, "🚀".repeat(300));
+  stream.finish("ok", 2500);
+  const short = startMeasurement("trae", "code", 0);
+  short.content(1);
+  short.text(100, "a");
+  short.text(200, "b".repeat(800));
+  short.finish("ok", 300);
+  const [stats] = performanceSnapshot();
+  assert.equal(stats.cps, 300);
+  assert.equal(stats.textSamples, 1);
+});
+test("speed pools compare like units and stay pinned", () => {
+  const a={id:"trae",scope:()=>"cn",allows:()=>true}, b={...a,id:"trae2"};
+  for(const mode of ["fast","throughput"]){
+    const stats={trae:{ttft50:10,text50:900,cps:200,tps:400,textSamples:3,active:0},
+      trae2:{ttft50:50,text50:200,cps:450,tps:100,textSamples:2,active:0}};
+    const r=createRouter([{mode,slots:["trae","trae2"]}],id=>stats[id]);
+    r.register(a);r.register(b);
+    const choose=session_id=>r.choose(a,{model:"code",session_id});
+    assert.equal(choose("one"),mode==="fast"?b:a);
+    stats.trae2.textSamples=3;
+    assert.equal(choose("two"),b);
+    assert.equal(choose("one"),mode==="fast"?b:a);
+  }
+});
