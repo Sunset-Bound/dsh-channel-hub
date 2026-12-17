@@ -9,7 +9,7 @@
 在 DeepSeek Harness 的「渠道中心」统一管理 WorkBuddy 和 Trae。可以按账号查看登录状态、额度和模型，关闭某个渠道后再启用，仍保留逐个模型的选择。
 
 **0.5.0 · MIT · 非官方社区分支**
-本版本适配 DSH 0.3.0-rc.1 和 0.3.0-rc.2。安装后请完全退出并重启 DSH。下方命令已包含安装包的 SHA-256 校验。
+当前源码支持 DSH 0.3.0-rc.1、0.3.0-rc.2 和 0.3.0-rc.3。下方链接的已发布安装包 v0.5.0 仅声明支持 DSH 0.3.0-rc.1 和 0.3.0-rc.2。安装后请完全退出并重启 DSH。下方命令已包含安装包的 SHA-256 校验。
 
 ### 本版变化
 
@@ -30,7 +30,7 @@
 
 ## 终端安装
 
-先运行 `dsh --version`，本版适配 **0.3.0-rc.1** 与 **0.3.0-rc.2**。如果找不到命令，请先安装 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2) 并重新打开终端。已有旧版 Connect 插件时，先看下方迁移说明，避免重复注册。关闭目标实例后，只选择需要的配置安装。
+先运行 `dsh --version`，以下 v0.5.0 安装包适配 **0.3.0-rc.1** 与 **0.3.0-rc.2**。如果找不到命令，请先安装 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2) 并重新打开终端。已有旧版 Connect 插件时，先看下方迁移说明，避免重复注册。关闭目标实例后，只选择需要的配置安装。
 
 | 使用场景 | 配置名 | 安装后 |
 | --- | --- | --- |
