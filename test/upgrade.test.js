@@ -95,11 +95,44 @@ test("authentication failures cool immediately, transport errors have a threshol
 test("all DSH peers accept the tested host and previous release candidates", async () => {
   const { default: manifest } = await import("../package.json", { with: { type: "json" } });
   const host = manifest.devDependencies["@deepseek-ai/dsh-home-paths"];
-  assert.equal(host, "0.3.0-rc.3");
+  assert.equal(host, "0.3.0-rc.4");
   for (const [name, range] of Object.entries(manifest.peerDependencies)) {
     if (!name.startsWith("@deepseek-ai/dsh-")) continue;
-    for (const version of ["0.3.0-rc.1", "0.3.0-rc.2", host]) {
+    for (const version of ["0.3.0-rc.1", "0.3.0-rc.2", "0.3.0-rc.3", host]) {
       assert.ok(range.split(/\s*\|\|\s*/).includes(version), name + " missing " + version);
     }
   }
+});
+
+test("routing rechecks both endpoints after asynchronous credential lookup", () => {
+  for (const change of ["source disabled", "target disabled", "source replaced"]) {
+    const router = createRouter([{slots:["trae","trae2"],mode:"economy",costs:{trae:2,trae2:1}}]);
+    const a = {id:"trae",scope:()=>"cn",allows:()=>true}, b = {...a,id:"trae2"};
+    const remove = router.register(a);
+    router.register(b);
+    const req = {model:"m",session_id:"s"};
+    assert.equal(router.choose(a,req),b);
+    if (change === "source disabled") a.allows = () => false;
+    if (change === "target disabled") b.allows = () => false;
+    if (change === "source replaced") {
+      remove();
+      router.register({...a});
+    }
+    assert.throws(() => router.confirm(a,req,b,"one","two"), /unavailable/, change);
+  }
+});
+
+test("failed lookups do not keep an unavailable pin alive forever", () => {
+  let now = 0;
+  const router = createRouter([{slots:["trae","trae2"],mode:"economy",costs:{trae:2,trae2:1}}],()=>null,()=>now);
+  const a = {id:"trae",scope:()=>"cn",allows:()=>true}, b = {...a,id:"trae2"};
+  router.register(a);
+  const remove = router.register(b);
+  const req = {model:"m",session_id:"s"};
+  assert.equal(router.choose(a,req),b);
+  remove();
+  now = 86399999;
+  assert.throws(() => router.choose(a,req), /unavailable/);
+  now = 86400000;
+  assert.equal(router.choose(a,req),a);
 });
