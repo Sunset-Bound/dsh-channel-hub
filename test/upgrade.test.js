@@ -98,7 +98,7 @@ test("all DSH peers accept the tested host and previous release candidates", asy
   assert.equal(host, "0.3.0-rc.4");
   for (const [name, range] of Object.entries(manifest.peerDependencies)) {
     if (!name.startsWith("@deepseek-ai/dsh-")) continue;
-    for (const version of ["0.3.0-rc.1", "0.3.0-rc.2", "0.3.0-rc.3", host]) {
+    for (const version of ["0.2.2-rc.5", "0.3.0-rc.1", "0.3.0-rc.2", "0.3.0-rc.3", host]) {
       assert.ok(range.split(/\s*\|\|\s*/).includes(version), name + " missing " + version);
     }
   }

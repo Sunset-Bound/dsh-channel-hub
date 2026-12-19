@@ -2,13 +2,20 @@
 import { registerHooks } from "node:module";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { join, resolve } from "node:path";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 assert.ok(process.resourcesPath, "Run under DeepSeek Harness with ELECTRON_RUN_AS_NODE=1");
 const current = fileURLToPath(new URL("../", import.meta.url));
 const old = process.argv[2] ? resolve(process.argv[2]) : null;
-const host = pathToFileURL(join(process.resourcesPath, "app.asar", "dsh", "package.json")).href;
+const host = pathToFileURL(
+  join(
+    process.resourcesPath,
+    existsSync(join(process.resourcesPath, "app", "dsh", "package.json")) ? "app" : "app.asar",
+    "dsh",
+    "package.json",
+  ),
+).href;
 const dir = mkdtempSync(join(tmpdir(), "channel-bench-"));
 process.env.DSH_HOME = dir;
 delete process.env.DSH_HUB_POOLS;
@@ -67,6 +74,7 @@ try {
     for (const international of [false, true]) {
       const a = prev
         ? () => {
+            if (prev.prepareRequest) return prev.prepareRequest(JSON.parse(input), models, international);
             const str = prev.prepareChatBody(prev.withDefaultEffort(prev.repairToolPairing(input), models));
             return international ? prev.prepareInternationalChatBody(str) : str;
           }
@@ -109,7 +117,7 @@ try {
         );
         assert.ok(result.ok);
         let count = 0;
-        for await (const chunk of result.response) count++;
+        for await (const chunk of result.response) count += Buffer.from(chunk).toString().split("\n\n").length - 1;
         assert.equal(count, 2002);
         if (i >= 0) results.push(performance.now() - start);
       }

@@ -1,39 +1,40 @@
-# 验证与发布
+# 1.1.0 验证记录
 
-## 本次验证范围
+基线为 Sunset-Bound/dsh-workbuddy-trae-hub 的 9530618。保留上游协议实现、模型能力映射、设置和迁移语义。新版独立实现账号编辑器、授权会话管理和发布流程，拆分前端模块，重构账号存储、性能快照和兼容层。衍生作品继续适用 LICENSE 与 NOTICE。
 
-| 项目 | 结果 |
-| --- | --- |
-| Windows，Node 24.22.3 和 26.8.1 | 两个版本均通过 41 项离线测试 |
-| DSH 0.3.0-rc.1 运行时 | 从宿主加载插件，模拟账号读取、只读状态、领取、企业账号和未登录分支通过 |
-| 全新隔离 Web 配置 | 从本地 tgz 安装并启动，status、auth、models、settings、performance 五个 GET 请求均返回 200。认证页和模型页各 5 个未登录槽位 |
-| 依赖与静态检查 | 锁定的开发依赖执行 npm audit 未报告已知漏洞。ESLint 未发现未定义名称或重复键。发布检查未命中已配置的敏感信息规则 |
-| 真实账号与第三方服务 | 发行包未使用真实账号请求模型、充值、续期或签到。先前本机补丁的成功结果不代替本版本端到端验证 |
-| 平台 | 未在 Linux、macOS、远端 GitHub Actions 或本机日常桌面配置中验证此候选包 |
+## 兼容性分级
 
-### 可复现步骤
+| 范围 | 已验证内容 |
+|---|---|
+| Windows，Node 26.8.1 | 共 89 项，包含原有 63 项及新增的组件、授权、账号导入、流处理、绑定和性能测试。使用合成数据。 |
+| 0.2.2-rc.5 与 0.3.0-rc.1 至 rc.4 | 各自安装 DSH 依赖。使用简化的 Cordis 生命周期和真实适配器构造器，检查默认五个槽位、路由注册、卸载、账号分支、双渠道本地流、慢读与取消。 |
+| Windows DSH 0.3.0-rc.4 | 在独立 DSH_HOME 安装到 web 配置，使用宿主生成的会话检查 status、auth、models、settings、performance 和未发起授权的 poll。六个接口均返回 200。 |
+| 后续版本 | 适配层集中检查宿主 API。依赖声明允许同系列后续 0.3.0 RC 和 0.3.x 正式版。CI 另测 npm next，发现不兼容时需核对模型接口、UI 插槽和配置格式。 |
 
-按 README 在隔离配置中安装。首次打开认证页，检查空槽位和自动签到开关。只使用个人授权的测试账号。不要把 DSH 输出的带认证参数的本地网址写进报告。
+未使用真实账号请求授权、续期、模型生成、签到或扣费。未实测桌面 WebView 打开外部链接、完整 TUI、其他操作系统或尚未发布版本。未向远端推送或执行 GitHub Actions。模拟测试无法证明所有上游接口长期稳定。
 
-Windows 默认安装目录下，可从仓库根目录在单独的 PowerShell 终端执行宿主模块测试。它只在临时目录创建合成文件，不会发起模型请求。
+## 复现
+
+按 README 构建。仅在隔离配置中试装。Windows 依赖测试示例可将版本替换为矩阵中的任意一项。
 
 ```powershell
-$exe = Join-Path $env:LOCALAPPDATA 'Programs\DeepSeek Harness\DeepSeek Harness.exe'
-$env:ELECTRON_RUN_AS_NODE = '1'
-try {
-  & $exe --expose-internals (Resolve-Path .\tools\host-smoke.mjs).Path | Out-Host
-} finally {
-  Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
-}
+$v = "0.3.0-rc.4"
+$env:HUB_HOST_FIXTURE = Join-Path $env:TEMP ("hub-host-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $env:HUB_HOST_FIXTURE | Out-Null
+npm install --prefix $env:HUB_HOST_FIXTURE --ignore-scripts "@deepseek-ai/dsh-llm-pi-ai@$v" "@deepseek-ai/dsh-home-paths@$v" "@deepseek-ai/dsh-atomic-write@$v"
+npm run smoke
+Remove-Item Env:HUB_HOST_FIXTURE
 ```
 
-## 发布候选版
+## 性能测量
 
-1. 从本地仓库创建自己的 GitHub 项目，保留 LICENSE 和 NOTICE。不要把整个 DSH 目录拖进仓库。若更换 npm 包名，同步修改 package.json、锁文件、cordis.patch.yml 和客户端注册 ID。
-2. 在干净检出中执行 `npm ci --ignore-scripts`、`npm run check`、`npm test`、`npm pack --dry-run`，逐项检查文件清单。将 GitHub Actions 的 Linux 和 Windows 结果作为跨平台补充。
-3. 创建候选标签 `v0.5.0-rc.1`，在 GitHub Release 中勾选预发行，附上 tgz 和对应 SHA-256。上传 GitHub 源码本身不会发布到 npm。若将来需要 npm 发布，另行核对包名所有权。
-4. 正式版之前应使用授权的独立测试账号复核真实登录、额度、取消生成、分段流式输出、账号切换、续期和偏好持久化。在退出 DSH 后验证回退流程。
+1.1 的对照测试见 [引擎测试](ENGINE.md)。以下保留 1.0 的历史测量。
 
-## 需要继续观察的边界
+运行 `node tools/metrics-bench.mjs`，可在末尾传入旧包解压后的 package 目录进行对照。每次 100 个模型、每个 64 个成功样本，预热 20 次后测量 200 次，固定时间且无数据变化。一次本地测量中，0.5.2 重复读取快照的中位耗时为 2.083 ms，1.0.0 为 0.012 ms。新样本、统计窗口到期、冷却结束时需要重新计算。该结果限于读取已有统计，不能用来推断上游生成速度。
 
-平台私有接口和模型格式可能随服务更新变化。跨进程写入没有全局事务；极端情况下需从个人备份恢复。超时并不取消已经送出的远端请求。敏感字符串检查采用规则匹配，未经第三方安全审计。
+## 回归边界
+
+- test/core、panel 覆盖槽位编号、异常注册表、回滚、外部只读文件、禁用与隐藏、签到、余额和面板协议。
+- test/catalog-sync、upgrade 覆盖 SQLite 目录、产品归属、分组降级、推理映射、上下文、目录差异与会话身份变更。
+- test/performance 覆盖流式解析、超时、中断、统计与调度。test/client、login 覆盖入口注册、导入、错误恢复、授权隔离、取消与并发。
+- 发布前需以授权测试账号另行复核真实登录与轮换、WebView、端到端生成和回退。不同进程同时操作同一配置没有全局事务。

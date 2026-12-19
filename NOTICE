@@ -11,3 +11,12 @@ This fork incorporates local WorkBuddy and Trae multi-account adaptations,
 Trae usage accounting, DSH 0.3 integration and additional tests. It omits
 the Qoder provider, desktop credential extraction tools and live probes.
 Product names belong to their respective owners. No vendor endorsement is implied.
+
+Version 1.1.0 is derived from Sunset-Bound/dsh-workbuddy-trae-hub at
+9530618b310fe332b7b4e3ad97f1652f51dd5867 (MIT).
+https://github.com/Sunset-Bound/dsh-workbuddy-trae-hub
+The original provider protocol implementations and existing compatibility
+fixes are retained. The account editor, login session handling, packaging
+and compatibility tests were developed for this release.
+
+The 1.1 release adds a pull-driven Trae output pipeline, a WorkBuddy tool history index, shared turn and refresh coordination, session expiry indexing and new performance metrics.

@@ -17,3 +17,5 @@ connect-channels.json
 coverage/
 .DS_Store
 Thumbs.db
+
+*.tgz.sha256

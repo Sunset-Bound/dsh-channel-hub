@@ -22,3 +22,26 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm pack --dry-run --ignore-scripts
+  host:
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["0.2.2-rc.5", "0.3.0-rc.1", "0.3.0-rc.2", "0.3.0-rc.3", "0.3.0-rc.4", "next"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Verify real DSH adapter modules
+        env:
+          VERSION: ${{ matrix.version }}
+          HUB_HOST_FIXTURE: ${{ runner.temp }}/fixture
+        run: |
+          mkdir -p "$HUB_HOST_FIXTURE"
+          npm install --prefix "$HUB_HOST_FIXTURE" --ignore-scripts "@deepseek-ai/dsh-llm-pi-ai@$VERSION" "@deepseek-ai/dsh-home-paths@$VERSION" "@deepseek-ai/dsh-atomic-write@$VERSION"
+          npm run smoke

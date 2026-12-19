@@ -212,3 +212,20 @@ test("unchanged or unavailable balance is not proof of a reward", async () => {
     assert.equal(panel.summarize([row]).done, 0);
   }
 });
+
+test("authentication page only requests account status and keeps grants separate",async()=>{
+  calls.length=0;
+  const {body}=await request("auth");
+  assert.deepEqual(calls,[]);
+  assert.equal(body.channels.find(c=>c.id==="workbuddy2").loginPath,"/plugins/dsh-workbuddy-connect/2/login");
+  assert.equal(body.channels.find(c=>c.id==="trae").loginPath,undefined);
+  const copy=join(dir,".workbuddy2-auth.json");
+  writeFileSync(copy,"old");
+  const save=secret=>request("auth","POST",{channel:"workbuddy2",secret});
+  assert.equal((await save("{}")).status,400);
+  assert.equal(readFileSync(copy,"utf8"),"old");
+  const response=await save(JSON.stringify({accessToken:"fixture"}));
+  assert.equal(response.status,200);
+  assert.equal(existsSync(copy),false);
+  assert(!JSON.stringify(response.body).includes("fixture"));
+});

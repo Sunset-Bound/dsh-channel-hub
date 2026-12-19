@@ -254,3 +254,16 @@ test("speed pools compare like units and stay pinned", () => {
     assert.equal(choose("one"),mode==="fast"?b:a);
   }
 });
+
+test("snapshot cache isolates consumers and updates active counts and cooldown boundaries",()=>{
+  const m=startMeasurement("trae","model",0);
+  m.finish("auth",1,100);
+  const [r]=performanceSnapshot(100);
+  r.trend.push(42);
+  const active=startMeasurement("trae","model",2);
+  assert.equal(performanceSnapshot(101)[0].active,1);
+  assert.deepEqual(performanceSnapshot(101)[0].trend,[null]);
+  active.finish("cancelled");
+  assert.equal(performanceSnapshot(300099)[0].health,"cooldown");
+  assert.equal(performanceSnapshot(300100)[0].health,"degraded");
+});

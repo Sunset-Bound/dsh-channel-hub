@@ -7,7 +7,7 @@ import { Script } from "node:vm";
 const manifest = JSON.parse(readFileSync("package.json", "utf8"));
 const ui = readFileSync("lib/client.js", "utf8");
 new Script(ui); // DSH loads the browser half as a classic script.
-assert.ok(ui.includes('id: "' + manifest.name + '"'));
+assert.ok(ui.includes(JSON.stringify(manifest.name)));
 assert.ok(readFileSync("cordis.patch.yml", "utf8").includes("name: " + manifest.name));
 for (const path of [
   "LICENSE",
@@ -30,6 +30,7 @@ function inspect(dir) {
   for (const item of readdirSync(dir, { withFileTypes: true })) {
     if ([".git", "node_modules"].includes(item.name)) continue;
     const file = join(dir, item.name);
+    if (dir === "." && [".tgz",".tgz.sha256"].some(ext => item.name === manifest.name+"-"+manifest.version+ext)) continue;
     assert.ok(!lstatSync(file).isSymbolicLink(), "No symlinks in release: " + file);
     if (item.isDirectory()) {
       inspect(file);
